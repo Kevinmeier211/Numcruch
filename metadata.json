@@ -1,0 +1,5 @@
+{
+  "name": "NumCrunch: The Random Math Challenge",
+  "description": "A math puzzle game where you must combine 4 random numbers to reach a target sum using standard operations. Powered by Gemini for hints and solvability checks.",
+  "requestFramePermissions": []
+}
