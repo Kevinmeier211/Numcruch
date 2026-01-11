@@ -1,12 +1,8 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { GameNumber, Operator, Difficulty } from './types';
-import { getMathHint } from './services/geminiService';
 import { Button } from './components/Button';
 import {
   ArrowPathIcon,
-  LightBulbIcon,
-  CheckCircleIcon,
-  XCircleIcon,
   ClockIcon
 } from '@heroicons/react/24/solid';
 
@@ -24,17 +20,11 @@ export default function App() {
 
   // Difficulty & Timer State
   const [difficulty, setDifficulty] = useState<Difficulty>('medium');
-  const [timeLeft, setTimeLeft] = useState<number>(45);
+  const [timeLeft, setTimeLeft] = useState<number>(60);
 
   // Interaction State
   const [selectedNumberId, setSelectedNumberId] = useState<string | null>(null);
   const [selectedOperator, setSelectedOperator] = useState<Operator | null>(null);
-
-  const [hintData, setHintData] = useState<{ loading: boolean; text: string | null; solution: string | null }>({
-    loading: false,
-    text: null,
-    solution: null
-  });
 
   const generateGame = useCallback(() => {
     const settings = DIFFICULTY_SETTINGS[difficulty];
@@ -56,7 +46,6 @@ export default function App() {
     setGameState('playing');
     setTimeLeft(settings.time);
     setMessage('');
-    setHintData({ loading: false, text: null, solution: null });
   }, [difficulty]);
 
   // Restart game when difficulty changes (or on mount)
@@ -171,19 +160,6 @@ export default function App() {
     setMessage('');
   };
 
-  const fetchHint = async () => {
-    setHintData(prev => ({ ...prev, loading: true }));
-    const activeNumbers = numbers.filter(n => !n.isUsed).map(n => n.value);
-
-    const result = await getMathHint(activeNumbers, target);
-
-    setHintData({
-      loading: false,
-      text: result.explanation || (result.possible ? "Possible!" : "Stuck? Try a new game."),
-      solution: result.possible ? result.solution : null
-    });
-  };
-
   const visibleNumbers = numbers.filter(n => !n.isUsed);
 
   return (
@@ -203,8 +179,8 @@ export default function App() {
                 key={level}
                 onClick={() => setDifficulty(level)}
                 className={`px-3 py-1 rounded-md text-xs font-bold uppercase tracking-wider transition-all duration-300 ${difficulty === level
-                  ? 'bg-indigo-500 text-white shadow-lg'
-                  : 'text-slate-400 hover:text-slate-200 hover:bg-slate-700/50'
+                    ? 'bg-indigo-500 text-white shadow-lg'
+                    : 'text-slate-400 hover:text-slate-200 hover:bg-slate-700/50'
                   }`}
               >
                 {level}
@@ -237,17 +213,6 @@ export default function App() {
             </div>
           </div>
         </div>
-
-        {/* Hint Display */}
-        {(hintData.text || hintData.solution) && (
-          <div className={`mb-6 p-4 rounded-xl border ${hintData.solution ? 'bg-indigo-900/20 border-indigo-500/30' : 'bg-rose-900/20 border-rose-500/30'} text-sm`}>
-            <p className="font-semibold mb-1 flex items-center gap-2">
-              {hintData.solution ? <CheckCircleIcon className="w-4 h-4 text-indigo-400" /> : <XCircleIcon className="w-4 h-4 text-rose-400" />}
-              AI Analysis:
-            </p>
-            <p className="text-slate-300 italic">"{hintData.text}"</p>
-          </div>
-        )}
 
         {/* Working Area */}
         <div className="h-16 mb-4 flex items-center justify-center gap-4 text-2xl font-mono text-slate-300">
@@ -313,11 +278,7 @@ export default function App() {
         </div>
 
         {/* Footer Actions */}
-        <div className="grid grid-cols-2 gap-4">
-          <Button variant="ghost" onClick={fetchHint} disabled={hintData.loading || gameState !== 'playing'} className="text-slate-400 hover:text-indigo-400">
-            <LightBulbIcon className="w-5 h-5 inline mr-2" /> Hint
-          </Button>
-
+        <div className="grid grid-cols-1 gap-4">
           {(gameState === 'won' || gameState === 'lost') && (
             <Button variant="accent" onClick={generateGame} className="w-full">
               <ArrowPathIcon className="w-5 h-5 inline mr-2" /> Play Again
