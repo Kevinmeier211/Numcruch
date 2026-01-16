@@ -19,6 +19,7 @@ export default function App() {
   const [message, setMessage] = useState<string>('');
   const [showSolution, setShowSolution] = useState<boolean>(false);
   const [solution, setSolution] = useState<string>('');
+  const [hasSolution, setHasSolution] = useState<boolean>(true);
 
   // Difficulty State
   const [difficulty, setDifficulty] = useState<Difficulty>('medium');
@@ -27,54 +28,81 @@ export default function App() {
   const [selectedNumberId, setSelectedNumberId] = useState<string | null>(null);
   const [selectedOperator, setSelectedOperator] = useState<Operator | null>(null);
 
-  const findSolution = (nums: number[], target: number): string => {
-    // Simple solution finder - tries basic combinations
-    // This is a simplified version; a full solver would be more complex
+  // Comprehensive solver that finds solutions using all 4 numbers
+  const findSolution = (nums: number[], target: number): { solution: string; exists: boolean } => {
+    const ops = ['+', '-', '*', '/'];
 
-    for (let i = 0; i < nums.length; i++) {
-      for (let j = 0; j < nums.length; j++) {
-        if (i === j) continue;
+    // Try all permutations of numbers
+    const permutations = (arr: number[]): number[][] => {
+      if (arr.length <= 1) return [arr];
+      const result: number[][] = [];
+      for (let i = 0; i < arr.length; i++) {
+        const rest = [...arr.slice(0, i), ...arr.slice(i + 1)];
+        const perms = permutations(rest);
+        perms.forEach(perm => result.push([arr[i], ...perm]));
+      }
+      return result;
+    };
 
-        // Try addition
-        if (nums[i] + nums[j] === target) {
-          return `${nums[i]} + ${nums[j]} = ${target}`;
-        }
+    // Evaluate expression with all 4 numbers
+    const evaluate = (a: number, b: number, c: number, d: number, op1: string, op2: string, op3: string): number => {
+      let result = a;
 
-        // Try subtraction
-        if (nums[i] - nums[j] === target) {
-          return `${nums[i]} - ${nums[j]} = ${target}`;
-        }
+      // Apply operations left to right
+      if (op1 === '+') result = result + b;
+      else if (op1 === '-') result = result - b;
+      else if (op1 === '*') result = result * b;
+      else if (op1 === '/') {
+        if (b === 0) return NaN;
+        result = result / b;
+      }
 
-        // Try multiplication
-        if (nums[i] * nums[j] === target) {
-          return `${nums[i]} × ${nums[j]} = ${target}`;
-        }
+      if (op2 === '+') result = result + c;
+      else if (op2 === '-') result = result - c;
+      else if (op2 === '*') result = result * c;
+      else if (op2 === '/') {
+        if (c === 0) return NaN;
+        result = result / c;
+      }
 
-        // Try division
-        if (nums[j] !== 0 && nums[i] / nums[j] === target) {
-          return `${nums[i]} ÷ ${nums[j]} = ${target}`;
-        }
+      if (op3 === '+') result = result + d;
+      else if (op3 === '-') result = result - d;
+      else if (op3 === '*') result = result * d;
+      else if (op3 === '/') {
+        if (d === 0) return NaN;
+        result = result / d;
+      }
 
-        // Try three number combinations
-        for (let k = 0; k < nums.length; k++) {
-          if (k === i || k === j) continue;
+      return result;
+    };
 
-          if (nums[i] + nums[j] + nums[k] === target) {
-            return `${nums[i]} + ${nums[j]} + ${nums[k]} = ${target}`;
-          }
+    const formatOp = (op: string) => {
+      if (op === '*') return '×';
+      if (op === '/') return '÷';
+      return op;
+    };
 
-          if ((nums[i] + nums[j]) * nums[k] === target) {
-            return `(${nums[i]} + ${nums[j]}) × ${nums[k]} = ${target}`;
-          }
+    // Try all permutations and operator combinations
+    const perms = permutations(nums);
 
-          if ((nums[i] - nums[j]) * nums[k] === target) {
-            return `(${nums[i]} - ${nums[j]}) × ${nums[k]} = ${target}`;
+    for (const perm of perms) {
+      for (const op1 of ops) {
+        for (const op2 of ops) {
+          for (const op3 of ops) {
+            const result = evaluate(perm[0], perm[1], perm[2], perm[3], op1, op2, op3);
+
+            if (!isNaN(result) && Math.abs(result - target) < 0.0001) {
+              return {
+                solution: `${perm[0]} ${formatOp(op1)} ${perm[1]} ${formatOp(op2)} ${perm[2]} ${formatOp(op3)} ${perm[3]} = ${target}`,
+                exists: true
+              };
+            }
           }
         }
       }
     }
 
-    return "Solution requires complex operations";
+    return { solution: '', exists: false };
   };
 
   const generateGame = useCallback(() => {
@@ -100,7 +128,9 @@ export default function App() {
 
     // Calculate a solution
     const numValues = newNumbers.map(n => n.value);
-    setSolution(findSolution(numValues, newTarget));
+    const result = findSolution(numValues, newTarget);
+    setSolution(result.solution);
+    setHasSolution(result.exists);
   }, [difficulty]);
 
   // Restart game when difficulty changes (or on mount)
@@ -108,7 +138,7 @@ export default function App() {
     generateGame();
   }, [generateGame]);
 
-  // Win Condition Check
+  // Win Condition Check - must use all 4 numbers
   useEffect(() => {
     const availableNumbers = numbers.filter(n => !n.isUsed);
     if (availableNumbers.length === 1) {
@@ -267,10 +297,25 @@ export default function App() {
 
         {/* Solution Display */}
         {showSolution && (
-          <div className="mb-4 p-3 bg-yellow-500/10 border border-yellow-500/30 rounded-lg">
-            <p className="text-yellow-400 text-sm font-mono text-center">
-              💡 {solution}
-            </p>
+          <div className={`mb-4 p-3 rounded-lg ${hasSolution ? 'bg-yellow-500/10 border border-yellow-500/30' : 'bg-rose-500/10 border border-rose-500/30'}`}>
+            {hasSolution ? (
+              <p className="text-yellow-400 text-sm font-mono text-center">
+                💡 {solution}
+              </p>
+            ) : (
+              <div className="text-center">
+                <p className="text-rose-400 text-sm font-bold mb-2">
+                  ❌ No solution possible
+                </p>
+                <Button
+                  variant="accent"
+                  onClick={generateGame}
+                  className="text-xs"
+                >
+                  Skip to Next Puzzle
+                </Button>
+              </div>
+            )}
           </div>
         )}
 
